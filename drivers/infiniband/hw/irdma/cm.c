@@ -1114,6 +1114,16 @@ static int irdma_parse_mpa(struct irdma_cm_node *cm_node, u8 *buf, u32 *type,
 
 	switch (mpa_frame->rev) {
 	case IETF_MPA_V2:
+		/* The private data length of a v2 frame includes the RTR
+		 * message, which is not private data.
+		 */
+		if (priv_data_len < IETF_RTR_MSG_SIZE) {
+			ibdev_dbg(&cm_node->iwdev->ibdev,
+				  "CM: no RTR message, priv_data_len = %d\n",
+				  priv_data_len);
+			return -EINVAL;
+		}
+		priv_data_len -= IETF_RTR_MSG_SIZE;
 		mpa_hdr_len += IETF_RTR_MSG_SIZE;
 		ret = irdma_negotiate_mpa_v2_ird_ord(cm_node, buf);
 		if (ret)
